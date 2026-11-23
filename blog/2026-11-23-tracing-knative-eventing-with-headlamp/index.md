@@ -87,3 +87,15 @@ The Broker form also sets the class. Left empty, the Broker gets the cluster's d
 Kafka classes only work if Knative's Kafka Broker is installed.
 
 ![The Form tab of Create Broker: the Broker orders in the namespace knative-eventing-test with the class MTChannelBasedBroker, which sends events to the Kubernetes Service dead-letter after 5 retries, with exponential backoff from PT0.5S and a timeout of PT10S for each attempt](./broker-create-form.png)
+
+## Channels and Subscriptions
+
+A Channel's page lists its Subscriptions and whether each one is ready, so you can see which
+subscriber is failing.
+
+Remember the objects I had never created? Each Subscription that Knative makes for a Trigger says
+which Trigger owns it, along with the Channel it reads from, where it sends events and where replies
+go. These pages have no edit or delete buttons. Knative would undo any change, and deleting one by
+hand can break the Broker or Trigger that owns it.
+
+![Details of a Subscription that Knative created for the Trigger catch-all, showing the InMemoryChannel it reads from, the Broker filter address it sends to, and the Broker it replies to](./trigger-subscription.png)
