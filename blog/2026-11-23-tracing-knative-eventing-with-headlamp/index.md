@@ -147,3 +147,29 @@ Knative made for each Trigger. The broken Trigger has none, because Knative only
 Subscription after it finds the subscriber.
 
 ![Headlamp Map with Eventing Internals shown for the Broker default: the PingSource heartbeat sends to the Broker, and the InMemoryChannel default-kne-trigger leads to the Subscriptions Knative created for the Triggers order-created, catch-all and uri-subscriber; the Trigger dangling-subscriber has no Subscription and carries an error badge](./eventing-map-internals.png)
+
+## Did the events get through?
+
+A Trigger can be Ready while every event sent to it fails. To see what's getting through, the plugin
+works with Headlamp's Prometheus plugin and adds charts to the Eventing pages: deliveries that
+succeeded or failed, how long they took, events waiting in a queue, and how busy Knative's
+controllers are. Which charts a page has depends on the metrics Knative reports for that kind. A
+PingSource, for example, has only the controller charts.
+
+Here, one of the Broker's Triggers succeeds on every event and another fails on every event. The
+failures are stacked on top of the successes, so neither hides the other.
+
+![Deliveries chart for the Broker default, with a green band for succeeded deliveries and a red band for failed ones stacked on top](./broker-deliveries.png)
+
+A Trigger's page has the same charts for that Trigger alone. Delivery latency shows the median, 95th
+and 99th percentile of how long successful deliveries took. Here, most deliveries to catch-all took
+a few milliseconds, and the slowest one in a hundred went past 400 milliseconds in the last few
+minutes.
+
+![Delivery latency chart for the Trigger catch-all over 30 minutes, with the median near zero, the 95th percentile under 50 ms, and the 99th percentile mostly under 120 ms until it climbs past 400 ms in the last few minutes](./trigger-latency.png)
+
+On a Kafka Trigger, the Queued events chart shows when a subscriber falls behind. I sent 100 events
+through a Kafka Broker to the Trigger kafka-broker-stalled, whose subscriber never answers. The queue
+went down only as each event ran out of retries.
+
+![Queued events chart for the Kafka Trigger kafka-broker-stalled over 30 minutes: the queue jumps to about 100 events, falls to about 50 two minutes later, and is close to zero a minute after that](./kafka-trigger-queue.png)
