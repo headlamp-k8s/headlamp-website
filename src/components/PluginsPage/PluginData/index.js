@@ -10,6 +10,7 @@ import headlamp_kubescape from './headlamp_kubescape.js';
 import headlamp_kubevirt from './headlamp_kubevirt.js';
 import headlamp_minikube from './headlamp_minikube.js';
 import headlamp_opencost from './headlamp_opencost.js';
+import headlamp_pipecd from './headlamp_pipecd.js';
 import headlamp_trivy from './headlamp_trivy.js';
 import inspektor_gadget from './inspektor_gadget.js';
 
@@ -27,6 +28,7 @@ const allPluginsData = [
     headlamp_kubevirt,
     headlamp_minikube,
     headlamp_opencost,
+    headlamp_pipecd,
     headlamp_trivy,
     inspektor_gadget,
 ]; 
