@@ -1,0 +1,105 @@
+# Security Insights for the Headlamp website repository.
+# Schema: https://github.com/ossf/security-insights/blob/main/spec/schema.md
+header:
+  schema-version: 2.2.0
+  last-updated: '2026-11-29'
+  last-reviewed: '2026-11-29'
+  url: https://raw.githubusercontent.com/headlamp-k8s/headlamp-website/main/.github/security-insights.yml
+
+project:
+  name: Headlamp
+  homepage: https://headlamp.dev
+  administrators:
+    # The headlamp-maintainers alias in kubernetes-sigs/headlamp OWNERS_ALIASES.
+    - name: joaquimrocha
+      social: https://github.com/joaquimrocha
+      primary: false
+    - name: illume
+      social: https://github.com/illume
+      primary: false
+    - name: sniok
+      social: https://github.com/sniok
+      primary: false
+    - name: yolossn
+      social: https://github.com/yolossn
+      primary: false
+    - name: ashu8912
+      social: https://github.com/ashu8912
+      primary: false
+    - name: skoeva
+      social: https://github.com/skoeva
+      primary: false
+    - name: vyncent-t
+      social: https://github.com/vyncent-t
+      primary: false
+    - name: kahirokunn
+      social: https://github.com/kahirokunn
+      primary: false
+  repositories:
+    - name: headlamp
+      url: https://github.com/kubernetes-sigs/headlamp
+      comment: The Headlamp application (frontend, backend and desktop app) and its plugin library.
+    - name: plugins
+      url: https://github.com/headlamp-k8s/plugins
+      comment: The official Headlamp plugins.
+    - name: headlamp-website
+      url: https://github.com/headlamp-k8s/headlamp-website
+      comment: The Headlamp website and documentation at headlamp.dev.
+    - name: backstage-plugin
+      url: https://github.com/headlamp-k8s/backstage-plugin
+      comment: A Backstage plugin that runs Headlamp as the Kubernetes UI inside Backstage.
+    - name: vscode-extension-headlamp
+      url: https://github.com/headlamp-k8s/vscode-extension-headlamp
+      comment: The Headlamp extension for Visual Studio Code.
+    - name: .project
+      url: https://github.com/headlamp-k8s/.project
+      comment: Project metadata used by CNCF and LFX automation.
+  vulnerability-reporting:
+    reports-accepted: true
+    bug-bounty-available: false
+    policy: https://headlamp.dev/docs/latest/contributing/#security-issues
+    comment: |
+      Report vulnerabilities privately as described in the security policy, not in
+      public issues or pull requests.
+
+repository:
+  url: https://github.com/headlamp-k8s/headlamp-website
+  status: active
+  accepts-change-request: true
+  accepts-automated-change-request: true
+  core-team:
+    # The repository has no CODEOWNERS file, so this is the headlamp-maintainers alias.
+    - name: joaquimrocha
+      social: https://github.com/joaquimrocha
+      primary: false
+    - name: illume
+      social: https://github.com/illume
+      primary: false
+    - name: sniok
+      social: https://github.com/sniok
+      primary: false
+    - name: yolossn
+      social: https://github.com/yolossn
+      primary: false
+    - name: ashu8912
+      social: https://github.com/ashu8912
+      primary: false
+    - name: skoeva
+      social: https://github.com/skoeva
+      primary: false
+    - name: vyncent-t
+      social: https://github.com/vyncent-t
+      primary: false
+    - name: kahirokunn
+      social: https://github.com/kahirokunn
+      primary: false
+  license:
+    url: https://github.com/headlamp-k8s/headlamp-website/blob/main/LICENSE
+    expression: Apache-2.0
+  documentation:
+    contributing-guide: https://github.com/headlamp-k8s/headlamp-website/blob/main/CONTRIBUTING.md
+    security-policy: https://headlamp.dev/docs/latest/contributing/#security-issues
+  security:
+    assessments:
+      self:
+        comment: No security self-assessment has been published for this repository yet.
