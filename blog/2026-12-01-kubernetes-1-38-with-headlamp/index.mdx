@@ -1,0 +1,177 @@
+---
+title: "Getting Headlamp ready for Kubernetes 1.38"
+description: "How Headlamp surfaces Pod-level resources, DRA state, container security fields, and admission compatibility changes from Kubernetes 1.38."
+tags: ["kubernetes", "headlamp", "resources", "dra", "security"]
+image: ./pod-details.png
+authors: ["rene-dudfield"]
+---
+
+Kubernetes 1.38 adds new Pod, container, Dynamic Resource Allocation (DRA), and admission API fields.
+Headlamp displays these updates in its existing Pod, Devices, Scheduling, and webhook configuration
+views.
+
+<!--truncate-->
+
+## Start with what changed in Kubernetes 1.38
+
+The [Kubernetes 1.38 sneak peek](https://kubernetes.io/blog/2026/11/23/kubernetes-v1-38-sneak-peek/)
+highlights several changes that operators need to notice:
+
+- Pod-level CPU, memory, and huge page resources are graduating to stable.
+- In-place Pod-level resource resizing is maturing, so desired and applied budgets can differ while
+  a resize is pending.
+- DRA exposes more information about device attributes, capacity, binding conditions, and
+  node-allocatable resources.
+- Container lifecycle and security APIs add or promote fields such as stop signals, writable cgroup
+  access, and OCI-distributed seccomp profiles.
+- `ExcludeAdmissionWebhookVirtualResources` excludes writes to the authentication and authorization
+  virtual review resources from admission webhooks.
+
+These features use different API groups and mature on different schedules. Headlamp reads optional
+fields and keeps the same views useful across Kubernetes versions.
+
+## See aggregate Pod resources alongside container settings
+
+Kubernetes Pods traditionally expressed compute requirements on each container. [Pod-level
+resources](https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/)
+allow an aggregate request or limit for the Pod as a whole. This matters when a Pod runs several
+containers that share one resource budget.
+
+Headlamp now adds a **Pod Resources** table to the Pod detail page. The table uses the union of keys
+from requests and limits, so it can show CPU, memory, huge pages, PID limits, and future resource
+keys without a release-specific layout. The section appears when the API provides Pod-level
+resource data.
+
+<figure style={{ margin: "0 0 2rem 0" }}>
+
+![Headlamp Pod details show a Pod Resources table and new container security and lifecycle fields.](./pod-details.png)
+
+<figcaption>Pod-level resources and configured container fields appear only when present.</figcaption>
+</figure>
+
+The list view also uses Pod-level quantities when metrics are available. During an in-place resize,
+`spec.resources` describes the desired budget, while `status.resources` describes the resources
+that the kubelet has applied. Headlamp prefers the applied value for usage percentages so a
+pending limit increase does not hide a near-limit warning. When the status object is absent on an
+older cluster, Headlamp falls back to the desired fields.
+
+This distinction is useful in practice:
+
+1. Open a Pod while a resize is pending.
+2. Compare the values in the Pod resource table with the list-view warning.
+3. Read the applied percentage as the current enforcement state.
+
+## Show configured container lifecycle and security fields
+
+Kubernetes 1.38 adds or promotes several container-level fields. Headlamp presents the explicit
+configuration alongside image, command, probes, environment variables, and ports.
+
+Container details now show:
+
+- a custom stop signal from `lifecycle.stopSignal`;
+- a cgroup mount mode from `securityContext.cgroupOptions.mountMode`;
+- an OCI seccomp profile reference and its optional base profile.
+
+Rows appear for configured values. For example, Headlamp can show an OCI seccomp artifact together
+with its `RuntimeDefault` base profile.
+
+This keeps the UI useful for questions such as:
+
+- Why is this container receiving `SIGUSR1` instead of the image default?
+- Does this workload ask the runtime for writable cgroup access?
+- Which digest-pinned seccomp artifact and base profile apply to this container?
+
+## Follow DRA policy, allocation, and driver state
+
+Dynamic Resource Allocation has a larger information model than a traditional extended resource.
+The scheduler selects devices, drivers publish capacity and placement data, and controllers can
+report per-device state.
+
+Headlamp's Devices section already provides separate views for DeviceClasses, ResourceClaims,
+ResourceClaimTemplates, and ResourceSlices. Kubernetes 1.38 adds more useful detail to those
+existing views:
+
+- list-valued device attributes are displayed as distinct, escaped values;
+- binding and binding-failure conditions show what must become ready before binding;
+- consumable-capacity requests and consumed quantities are visible;
+- shared-counter consumption, optional node operations, and node-allocatable resource mappings are
+  shown with their devices;
+- DeviceClass extended-resource capacity mappings are displayed;
+- driver-reported device conditions include their reason and message.
+
+<figure style={{ margin: "0 0 2rem 0" }}>
+
+![A Headlamp ResourceSlice detail page showing device attributes and capacities.](./resource-slice-devices.png)
+
+<figcaption>ResourceSlice device attributes and capacity are visible before following a claim.</figcaption>
+</figure>
+
+The claim page adds the other half of the story. A ResourceClaim can show the requested alternatives,
+the device that the scheduler selected, the pool and driver that own it, its consumers, consumed
+capacity, binding requirements, and driver conditions.
+
+<figure style={{ margin: "0 0 2rem 0" }}>
+
+![A Headlamp ResourceClaim detail page showing requests, an allocated device, and Pods that consume it.](./resource-claim-details.png)
+
+<figcaption>Requests, allocation results, and consumers stay on one ResourceClaim page.</figcaption>
+</figure>
+
+That pairing is important for troubleshooting. The slice describes what a device advertises; the
+claim describes what a workload requested and what the scheduler allocated. If a binding condition
+is still `False`, the driver status can explain why directly in Headlamp.
+
+For more background, see the Kubernetes documentation for
+[Dynamic Resource Allocation](https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/)
+and its [DRA feature reference](https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-features/).
+
+## Connect scheduling objects that already exist in Headlamp
+
+Some Kubernetes 1.38 coverage builds on features that Headlamp already handles. Workload-aware
+scheduling uses `Workload`, `PodGroup`, and `CompositePodGroup` objects to express gang-scheduling
+policy and hierarchy. Headlamp already has list and detail views for these resources and shows their
+relationships in the resource map.
+
+<figure style={{ margin: "0 0 2rem 0" }}>
+
+![A Headlamp Workloads list for the workload-aware scheduling API.](./workload-scheduling.png)
+
+<figcaption>Scheduling Workloads and their PodGroup templates are already first-class Headlamp resources.</figcaption>
+</figure>
+
+Existing generic surfaces also preserve new API detail. Features such as atomic volume owner fields
+or mutable suspended Job templates are available through the standard volume details and YAML
+workflows.
+
+## Warn when Kubernetes excludes webhook requests
+
+Kubernetes started excluding the authentication and authorization virtual review resources from
+admission webhooks through the `ExcludeAdmissionWebhookVirtualResources` gate. That behavior is
+enabled by default and affects rules that target resources such as `TokenReview`,
+`SubjectAccessReview`, and `LocalSubjectAccessReview`.
+
+Headlamp checks mutating and validating webhook rules for matching `CREATE` operations. It handles
+cluster-scoped and namespaced resources, resource and group wildcards, and the supported API
+versions. When a rule matches an excluded virtual resource, the configuration detail page shows a
+warning naming the affected resources.
+
+The warning makes the existing configuration easier to audit by naming the affected resources
+before the behavior surprises a controller.
+
+For the upstream behavior, see
+[KEP-5793: Manifest Based Admission Control](https://www.kubernetes.dev/resources/keps/5793/).
+
+## Try the new views
+
+Try Headlamp 0.47.0 with a Kubernetes 1.38 cluster to:
+
+1. Open a Pod that sets `spec.resources` and compare its Pod Resources table with the CPU and memory
+   percentages in the Pod list.
+2. Inspect a container with an explicit stop signal, cgroup mode, or OCI seccomp profile.
+3. Open **Devices**, then follow a ResourceSlice to its devices and a ResourceClaim to its consumers.
+4. Open your MutatingWebhookConfiguration and ValidatingWebhookConfiguration pages and check for
+   warnings about virtual review resources.
+5. Move to the Scheduling section to connect Workloads, PodGroups, and the Pods that reference them.
+
+Kubernetes 1.38 gives operators more capable APIs, and Headlamp provides a view into many of the
+new things.
